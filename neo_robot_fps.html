@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Neo vs Robots FPS</title>
+<style>
+body { margin:0; overflow:hidden; background:black; }
+#ui {
+position:absolute;
+top:10px;
+left:10px;
+color:white;
+font-family:Arial;
+}
+#crosshair{
+position:absolute;
+top:50%;
+left:50%;
+width:10px;
+height:10px;
+margin-left:-5px;
+margin-top:-5px;
+background:white;
+}
+</style>
+</head>
+<body>
+
+<div id="ui">
+Health: <span id="health">100</span><br>
+Robots Destroyed: <span id="score">0</span>
+</div>
+
+<div id="crosshair"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.158.0/examples/js/controls/PointerLockControls.js"></script>
+
+<script>
+
+let scene = new THREE.Scene();
+
+let camera = new THREE.PerspectiveCamera(
+75,
+window.innerWidth/window.innerHeight,
+0.1,
+1000
+);
+
+let renderer = new THREE.WebGLRenderer();
+renderer.setSize(window.innerWidth,window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+let light = new THREE.PointLight(0xffffff,1);
+light.position.set(10,10,10);
+scene.add(light);
+
+let floorGeo = new THREE.PlaneGeometry(200,200);
+let floorMat = new THREE.MeshPhongMaterial({color:0x222222});
+let floor = new THREE.Mesh(floorGeo,floorMat);
+floor.rotation.x = -Math.PI/2;
+scene.add(floor);
+
+camera.position.y = 2;
+
+let controls = new THREE.PointerLockControls(camera,document.body);
+
+document.body.addEventListener("click",()=>{
+controls.lock();
+});
+
+let robots = [];
+let score = 0;
+let health = 100;
+
+function spawnRobot(){
+
+let geo = new THREE.BoxGeometry(2,2,2);
+let mat = new THREE.MeshPhongMaterial({color:0xff0000});
+let robot = new THREE.Mesh(geo,mat);
+
+robot.position.x = (Math.random()-0.5)*80;
+robot.position.z = (Math.random()-0.5)*80;
+robot.position.y = 1;
+
+scene.add(robot);
+robots.push(robot);
+
+}
+
+for(let i=0;i<8;i++) spawnRobot();
+
+document.addEventListener("mousedown",()=>{
+
+let ray = new THREE.Raycaster();
+ray.setFromCamera(new THREE.Vector2(0,0),camera);
+
+let hit = ray.intersectObjects(robots);
+
+if(hit.length>0){
+
+let robot = hit[0].object;
+
+scene.remove(robot);
+robots.splice(robots.indexOf(robot),1);
+
+score++;
+document.getElementById("score").textContent = score;
+
+spawnRobot();
+
+}
+
+});
+
+let keys={};
+
+document.addEventListener("keydown",e=>keys[e.key]=true);
+document.addEventListener("keyup",e=>keys[e.key]=false);
+
+function update(){
+
+let speed = 0.2;
+
+if(keys["w"]) controls.moveForward(speed);
+if(keys["s"]) controls.moveForward(-speed);
+if(keys["a"]) controls.moveRight(-speed);
+if(keys["d"]) controls.moveRight(speed);
+
+robots.forEach(r=>{
+
+let dir = new THREE.Vector3();
+dir.subVectors(camera.position,r.position).normalize();
+
+r.position.add(dir.multiplyScalar(0.03));
+
+let dist = r.position.distanceTo(camera.position);
+
+if(dist<2){
+
+health -= 0.2;
+document.getElementById("health").textContent=Math.floor(health);
+
+}
+
+});
+
+}
+
+function animate(){
+
+requestAnimationFrame(animate);
+
+update();
+
+renderer.render(scene,camera);
+
+}
+
+animate();
+
+</script>
+</body>
+</html>
